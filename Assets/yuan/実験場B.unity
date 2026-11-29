@@ -5095,12 +5095,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 207951584}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: 5.574667, y: 3.5683336, z: -0.039333217}
+  m_LocalScale: {x: 0.06666667, y: 0.06666665, z: 0.16666663}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1899363376}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &211243931
 GameObject:
@@ -13312,6 +13312,58 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 66acfd7802c797f4caf8cf82ef66faba, type: 3}
+--- !u!1 &676529658
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 676529660}
+  - component: {fileID: 676529659}
+  m_Layer: 0
+  m_Name: TrajLogger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &676529659
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 676529658}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40218d157c94c8f4cb49c735eb63d60d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  head: {fileID: 0}
+  body: {fileID: 0}
+  sampleInterval: 0.1
+  gazeRayDistance: 30
+  gazeLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  signFixationThreshold: 0.3
+--- !u!4 &676529660
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 676529658}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -86.21996, y: 19.01592, z: 19.421928}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &683096453
 GameObject:
   m_ObjectHideFlags: 0
@@ -36708,7 +36760,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   participantId: P00
-  conditionId: A
+  conditionId: B
   timeLimit: 300
   resultFileName: evacuation_results.csv
   onSessionStarted:
@@ -40052,12 +40104,20 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 4430340635691708, guid: 2b4687d4fad8b3e4b96ff807b4642d79, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 207951586}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 1901245927194888, guid: 2b4687d4fad8b3e4b96ff807b4642d79, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1709134629}
   m_SourcePrefab: {fileID: 100100000, guid: 2b4687d4fad8b3e4b96ff807b4642d79, type: 3}
+--- !u!4 &1899363376 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4430340635691708, guid: 2b4687d4fad8b3e4b96ff807b4642d79, type: 3}
+  m_PrefabInstance: {fileID: 1899363375}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1906392572
 GameObject:
   m_ObjectHideFlags: 0
@@ -43993,7 +44053,6 @@ SceneRoots:
   - {fileID: 1269005773}
   - {fileID: 1716792996}
   - {fileID: 1111127083}
-  - {fileID: 207951586}
   - {fileID: 1899363375}
   - {fileID: 663900949}
   - {fileID: 817199977}
@@ -44015,3 +44074,4 @@ SceneRoots:
   - {fileID: 1270799474}
   - {fileID: 737862245}
   - {fileID: 1020494460}
+  - {fileID: 676529660}
