@@ -32,6 +32,20 @@ public class EvacuationSessionManager : MonoBehaviour
 
     public EvacuationState State { get; private set; } = EvacuationState.Waiting;
     public DateTime SessionStartDateTime { get; private set; }
+    // kazuya: 同一試行のCSVを対応付ける共通キー
+    public string kazuya_SessionKey { get; private set; }
+        = "";
+    // kazuya: ファイル名に使用できない文字を置換する
+    private static string kazuya_SafeFileName(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return "NA";
+
+        return string.Join(
+            "_",
+            value.Split(Path.GetInvalidFileNameChars())
+        );
+    }
     public string ReachedGoalName { get; private set; } = "";
 
     /// <summary>計測中は現在の経過時間、終了後は確定タイムを返す</summary>
@@ -65,19 +79,64 @@ public class EvacuationSessionManager : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.R)) RestartScene();
 #endif
     }
+    // 担当: kazuya
+// StartSceneで選択した参加者IDを実験開始前に反映する。
+private void kazuya_ApplyParticipantId()
+{
+    string sceneName = gameObject.scene.name;
+
+    // 今回使用する実験場A・B・Cだけを対象とする。
+    if (sceneName != "VR_kazuya_1129_実験場A" &&
+        sceneName != "VR_kazuya_1129_実験場B" &&
+        sceneName != "VR_kazuya_1129_実験場C")
+    {
+        return;
+    }
+
+    int number = Mathf.Clamp(
+        PlayerPrefs.GetInt(
+            "kazuya.participant.number.v1", 0
+        ),
+        0,
+        9999
+    );
+
+    participantId = "P" + number.ToString(
+        "D2",
+        System.Globalization.CultureInfo.InvariantCulture
+    );
+}
 
     /// <summary>計測開始。待機中のときだけ有効（多重スタート防止）</summary>
-    public void StartSession()
-    {
-        if (State != EvacuationState.Waiting) return;
+public void StartSession()
+{
+    if (State != EvacuationState.Waiting) return;
 
-        startTime = Time.time;
-        SessionStartDateTime = DateTime.Now;
-        State = EvacuationState.Running;
+    // kazuya: 参加者IDの確定
+    kazuya_ApplyParticipantId();
 
-        Debug.Log($"[Session] START  participant={participantId} condition={conditionId}");
-        onSessionStarted?.Invoke();
-    }
+    startTime = Time.time;
+    SessionStartDateTime = DateTime.Now;
+
+    // kazuya: 共通Session Keyの生成
+    kazuya_SessionKey =
+        SessionStartDateTime.ToString("yyyyMMdd_HHmmss")
+        + "_" + kazuya_SafeFileName(participantId)
+        + "_" + kazuya_SafeFileName(conditionId);
+
+    State = EvacuationState.Running;
+
+    Debug.Log(
+        $"[Session] START  participant={participantId} "
+        + $"condition={conditionId}"
+    );
+
+    Debug.Log(
+        $"[kazuya_Session] Key={kazuya_SessionKey}"
+    );
+
+    onSessionStarted?.Invoke();
+}
 
     /// <summary>ゴール到達。計測中のときだけ有効（多重ゴール防止）</summary>
     public void ReachGoal(string goalName)
