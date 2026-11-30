@@ -88,8 +88,8 @@ public class Sho_EvacuationTrajectoryLogger : MonoBehaviour
         var m = EvacuationSessionManager.Instance;
         string dir = Path.Combine(Application.persistentDataPath, "EvacLogs");
         Directory.CreateDirectory(dir);
-        string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-        string baseName = $"{stamp}_{Safe(m.participantId)}_{Safe(m.conditionId)}";
+            // kazuya: 共通Session Key
+        string baseName = m.kazuya_SessionKey;
         trackPath = Path.Combine(dir, baseName + "_track.csv");
         eventsPath = Path.Combine(dir, baseName + "_events.csv");
 

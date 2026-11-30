@@ -102,7 +102,8 @@ public class kazuya_GazeObservationLogger : MonoBehaviour
             writer.AutoFlush = true;
             writer.WriteLine("session_id,participant_id,condition,target_id,look_id,event_type,"
                 + "event_elapsed_sec,look_start_elapsed_sec,look_duration_sec,"
-                + "head_x,head_y,head_z,target_x,target_y,target_z,head_yaw_deg,distance_m");
+                + "head_x,head_y,head_z,target_x,target_y,target_z,head_yaw_deg,distance_m,"
+                + "session_key");
             recording = true;
             Debug.Log("[kazuya_Gaze] Started; targets=" + targets.Length + " file=" + outputPath);
         }
@@ -309,7 +310,9 @@ private void EndCurrentLook()
             Number(GetElapsed()), Number(lookStartElapsed), Number(duration),
             Number(head.x), Number(head.y), Number(head.z),
             Number(target.x), Number(target.y), Number(target.z),
-            Number(headCamera.transform.eulerAngles.y), Number(Vector3.Distance(head, target))
+            Number(headCamera.transform.eulerAngles.y),
+            Number(Vector3.Distance(head, target)),
+            Csv(sessionManager.kazuya_SessionKey)
         });
         try
         {
