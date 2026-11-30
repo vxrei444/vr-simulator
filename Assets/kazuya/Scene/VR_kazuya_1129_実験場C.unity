@@ -10759,6 +10759,60 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 519112069}
   m_Mesh: {fileID: -2432090755550338912, guid: 63352f47a9a7cfa4db69a2954274df05, type: 3}
+--- !u!1 &524881603
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 524881605}
+  - component: {fileID: 524881604}
+  m_Layer: 0
+  m_Name: kazuya_GazeLogger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &524881604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524881603}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4437a2b61debec3479e370d310f79462, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  headCamera: {fileID: 1754587274}
+  sessionManager: {fileID: 1777225634}
+  targetTag: GazeTrackable
+  lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxDistanceMeters: 25
+  centreAngleDegrees: 12
+  requiredContinuousSeconds: 3
+  debugEvents: 1
+--- !u!4 &524881605
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524881603}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -21.41, y: 37.4, z: 20.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &525058577
 GameObject:
   m_ObjectHideFlags: 0
@@ -15453,7 +15507,8 @@ Transform:
   m_LocalPosition: {x: -21.41, y: 37.4, z: 20.8}
   m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1115991249}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!114 &760675890
@@ -22817,6 +22872,90 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8049304671015000070, guid: 66acfd7802c797f4caf8cf82ef66faba, type: 3}
   m_PrefabInstance: {fileID: 117522893}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1115991248
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1115991249}
+  - component: {fileID: 1115991252}
+  - component: {fileID: 1115991251}
+  - component: {fileID: 1115991250}
+  m_Layer: 0
+  m_Name: kazuya_GazeAOI_C_05
+  m_TagString: GazeTrackable
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1115991249
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1115991248}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 0.02}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 760675889}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1115991250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1115991248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abf08231c912b70478df420c20d57006, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetId: C_Arrow_05
+  focusPoint: {fileID: 0}
+  targetCollider: {fileID: 1115991252}
+--- !u!114 &1115991251
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1115991248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29ab385bb9f5de549a3665b59726bb4f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  signId: C_Arrow_05
+  designType: wall_arrow
+--- !u!65 &1115991252
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1115991248}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1116224436
 GameObject:
   m_ObjectHideFlags: 0
@@ -36004,6 +36143,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7506680702701269718, guid: 3cfb706855623b4489c80ed39bb41c6f, type: 3}
   m_PrefabInstance: {fileID: 1754587272}
   m_PrefabAsset: {fileID: 0}
+--- !u!20 &1754587274 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 7506680702701731084, guid: 3cfb706855623b4489c80ed39bb41c6f, type: 3}
+  m_PrefabInstance: {fileID: 1754587272}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1757531721
 GameObject:
   m_ObjectHideFlags: 0
@@ -44986,3 +45130,4 @@ SceneRoots:
   - {fileID: 587961467}
   - {fileID: 877601663}
   - {fileID: 92262583}
+  - {fileID: 524881605}
