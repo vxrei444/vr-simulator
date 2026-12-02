@@ -69,6 +69,7 @@ public class kazuya_GazeObservationLogger : MonoBehaviour
         sessionManager.onSessionStarted.AddListener(BeginSession);
         sessionManager.onSessionFinished.AddListener(OnSessionFinished);
         sessionManager.onSessionTimedOut.AddListener(StopSession);
+        sessionManager.kazuya_OnSessionAborted += StopSession;
 
         // Handles StartZone.OnSceneLoad even if its Start() happened first.
         if (sessionManager.State == EvacuationState.Running)
@@ -365,7 +366,8 @@ private void EndCurrentLook(string kazuya_endReason = "target_lost_or_changed")
     {
         if (!recording) return;
         string kazuya_endReason = sessionManager.State == EvacuationState.Finished ? "goal"
-            : sessionManager.State == EvacuationState.TimedOut ? "timeout" : "session_stop";
+            : sessionManager.State == EvacuationState.TimedOut ? "timeout"
+            : sessionManager.State == EvacuationState.Aborted ? "aborted" : "session_stop";
         EndCurrentLook(kazuya_endReason);
         recording = false;
         kazuya_CloseRawWriter();
@@ -428,6 +430,7 @@ private void EndCurrentLook(string kazuya_endReason = "target_lost_or_changed")
             sessionManager.onSessionStarted.RemoveListener(BeginSession);
             sessionManager.onSessionFinished.RemoveListener(OnSessionFinished);
             sessionManager.onSessionTimedOut.RemoveListener(StopSession);
+            sessionManager.kazuya_OnSessionAborted -= StopSession;
         }
         StopSession();
     }

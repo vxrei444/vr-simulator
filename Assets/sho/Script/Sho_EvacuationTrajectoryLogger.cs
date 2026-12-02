@@ -77,6 +77,7 @@ public class Sho_EvacuationTrajectoryLogger : MonoBehaviour
         m.onSessionStarted.AddListener(BeginRecording);
         m.onSessionFinished.AddListener(t => EndRecording("goal", t));
         m.onSessionTimedOut.AddListener(() => EndRecording("timeout", m.ElapsedTime));
+        m.kazuya_OnSessionAborted += () => EndRecording("aborted", m.ElapsedTime);
 
         // StartZone が OnSceneLoad モードだと、このStartより先に計測が始まっている場合がある
         if (m.State == EvacuationState.Running) BeginRecording();

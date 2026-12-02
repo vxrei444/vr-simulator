@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 /// 避難セッション全体の状態（待機→計測中→ゴール/時間切れ）を管理する。
 /// シーンに1つだけ置く。StartZone / GoalZone から呼ばれる。
 /// </summary>
-public enum EvacuationState { Waiting, Running, Finished, TimedOut }
+public enum EvacuationState { Waiting, Running, Finished, TimedOut, Aborted }
 
 public class EvacuationSessionManager : MonoBehaviour
 {
@@ -56,6 +56,100 @@ public class EvacuationSessionManager : MonoBehaviour
     float startTime;
     float finalTime;
 
+    // kazuya: explicit staff-directed cancellation, not a headset-pause detector.
+    private bool kazuya_abortArmed;
+    private double kazuya_abortHoldStart = -1d;
+    private const double kazuya_AbortHoldSeconds = 2d;
+    public event Action kazuya_OnSessionAborted;
+
+    private bool kazuya_IsVREvacuationScene()
+    {
+        string name = gameObject.scene.name;
+        return name == "VR_kazuya_1129_実験場A" ||
+               name == "VR_kazuya_1129_実験場B" ||
+               name == "VR_kazuya_1129_実験場C";
+    }
+
+    private void kazuya_ResetAbortInput()
+    {
+        kazuya_abortArmed = false;
+        kazuya_abortHoldStart = -1d;
+    }
+
+    private void kazuya_ReadAbortInput()
+    {
+        if (State != EvacuationState.Running || !kazuya_IsVREvacuationScene())
+        {
+            kazuya_ResetAbortInput();
+            return;
+        }
+
+        var device = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
+        if (!device.isValid ||
+            !device.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out bool xPressed) ||
+            !device.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out bool yPressed))
+        {
+            kazuya_ResetAbortInput();
+            return;
+        }
+        // Require a release after the session starts or the device reconnects.
+        if (!xPressed && !yPressed)
+        {
+            kazuya_abortArmed = true;
+            kazuya_abortHoldStart = -1d;
+            return;
+        }
+        if (!kazuya_abortArmed) return;
+        if (!xPressed || !yPressed)
+        {
+            kazuya_abortHoldStart = -1d;
+            return;
+        }
+        double now = Time.unscaledTimeAsDouble;
+        if (kazuya_abortHoldStart < 0d) kazuya_abortHoldStart = now;
+        if (now - kazuya_abortHoldStart < kazuya_AbortHoldSeconds) return;
+        kazuya_ResetAbortInput();
+        kazuya_AbortSession();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        kazuya_ResetAbortInput();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        kazuya_ResetAbortInput();
+    }
+
+    // Only explicit cancellation while running; never classify a normal pause as GiveUp.
+    public void kazuya_AbortSession()
+    {
+        if (State != EvacuationState.Running || !kazuya_IsVREvacuationScene()) return;
+        EndSession(EvacuationState.Aborted, "");
+    }
+
+    private void kazuya_NotifyAborted()
+    {
+        // One failing logger must not prevent other loggers from closing.
+        var handlers = kazuya_OnSessionAborted;
+        if (handlers != null)
+        {
+            foreach (Action handler in handlers.GetInvocationList())
+            {
+                try { handler(); }
+                catch (Exception ex) { Debug.LogError("[kazuya_Abort] Logger failed: " + ex); }
+            }
+        }
+        Debug.Log("[kazuya_Abort] Session ended: " + kazuya_SessionKey);
+        // The existing ResultScene has only Goal/Timeout handling; do not mislabel abort.
+        const string startScene = "VR_kazuya_1129_StartScene";
+        if (Application.CanStreamedLevelBeLoaded(startScene))
+            SceneManager.LoadScene(startScene);
+        else
+            Debug.LogError("[kazuya_Abort] StartScene missing from build; logs have been finalized.");
+    }
+
     void Awake()
     {
         if (Instance != null && Instance != this)
@@ -73,6 +167,8 @@ public class EvacuationSessionManager : MonoBehaviour
         {
             EndSession(EvacuationState.TimedOut, "");
         }
+
+        kazuya_ReadAbortInput();
 
 #if ENABLE_LEGACY_INPUT_MANAGER
         // エディタでのデバッグ用（ヘッドセットなしで確認するとき）
@@ -215,6 +311,13 @@ public void StartSession()
         State = endState;
         ReachedGoalName = goalName;
 
+        // Aborted is v2-only so old analyses cannot count it as goal/timeout.
+        if (endState == EvacuationState.Aborted)
+        {
+            kazuya_WriteResultV2();
+            kazuya_NotifyAborted();
+            return;
+        }
         WriteResult();
         kazuya_WriteResultV2();
 
@@ -237,7 +340,8 @@ public void StartSession()
         if (sceneName != "VR_kazuya_1129_実験場A" &&
             sceneName != "VR_kazuya_1129_実験場B" &&
             sceneName != "VR_kazuya_1129_実験場C") return;
-        if (State != EvacuationState.Finished && State != EvacuationState.TimedOut) return;
+        if (State != EvacuationState.Finished && State != EvacuationState.TimedOut &&
+            State != EvacuationState.Aborted) return;
 
         const string header = "start_datetime,participant_id,condition,result,escape_time_sec,goal_name,session_key,session_type,build_id,scene_name,schema_version";
         try
@@ -250,7 +354,8 @@ public void StartSession()
                 throw new InvalidOperationException("Missing session key.");
 
             var ic = System.Globalization.CultureInfo.InvariantCulture;
-            string result = State == EvacuationState.Finished ? "goal" : "timeout";
+            string result = State == EvacuationState.Finished ? "goal"
+                : State == EvacuationState.Aborted ? "aborted" : "timeout";
             string line = string.Join(",", new string[]
             {
                 kazuya_MetadataCsv(SessionStartDateTime.ToString("yyyy-MM-dd HH:mm:ss", ic)),
