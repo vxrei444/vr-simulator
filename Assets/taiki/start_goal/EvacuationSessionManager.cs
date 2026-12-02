@@ -47,6 +47,8 @@ public class EvacuationSessionManager : MonoBehaviour
         );
     }
     public string ReachedGoalName { get; private set; } = "";
+    // kazuya: default to development until a staff-controlled mode is implemented.
+    public string kazuya_SessionType { get; private set; } = "development";
 
     /// <summary>計測中は現在の経過時間、終了後は確定タイムを返す</summary>
     public float ElapsedTime => State == EvacuationState.Running ? Time.time - startTime : finalTime;
@@ -107,6 +109,58 @@ private void kazuya_ApplyParticipantId()
     );
 }
 
+    // kazuya: one metadata CSV per trial; existing log formats remain unchanged.
+    private void kazuya_WriteSessionMetadata()
+    {
+        string sceneName = gameObject.scene.name;
+        if (sceneName != "VR_kazuya_1129_実験場A" &&
+            sceneName != "VR_kazuya_1129_実験場B" &&
+            sceneName != "VR_kazuya_1129_実験場C") return;
+
+        try
+        {
+            string dir = Path.Combine(Application.persistentDataPath, "SessionMetadata");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "session_" + kazuya_SessionKey + ".csv");
+            var ic = System.Globalization.CultureInfo.InvariantCulture;
+            string line = string.Join(",", new string[]
+            {
+                kazuya_MetadataCsv(kazuya_SessionKey),
+                kazuya_MetadataCsv(participantId),
+                kazuya_MetadataCsv(conditionId),
+                kazuya_MetadataCsv(kazuya_SessionType),
+                kazuya_MetadataCsv(SessionStartDateTime.ToString("o", ic)),
+                kazuya_MetadataCsv(sceneName),
+                kazuya_MetadataCsv(Application.buildGUID),
+                kazuya_MetadataCsv(Application.version),
+                kazuya_MetadataCsv(Application.unityVersion),
+                kazuya_MetadataCsv(Application.identifier),
+                kazuya_MetadataCsv(Application.platform.ToString()),
+                Application.isEditor ? "1" : "0",
+                timeLimit.ToString("R", ic),
+                "1"
+            });
+            // Do not overwrite an earlier trial's metadata if a key collides.
+            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
+            using (var w = new StreamWriter(stream, new System.Text.UTF8Encoding(false)))
+            {
+                w.WriteLine("session_key,participant_id,condition,session_type,start_datetime_iso,scene_name,build_id,app_version,unity_version,app_identifier,platform,is_editor,time_limit_sec,schema_version");
+                w.WriteLine(line);
+            }
+            Debug.Log("[kazuya_SessionMetadata] Saved: " + path);
+        }
+        catch (Exception ex)
+        {
+            // Do not interrupt the existing evacuation/logging flow on metadata failure.
+            Debug.LogError("[kazuya_SessionMetadata] Write failed: " + ex);
+        }
+    }
+
+    private static string kazuya_MetadataCsv(string value)
+    {
+        return "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
+    }
+
     /// <summary>計測開始。待機中のときだけ有効（多重スタート防止）</summary>
 public void StartSession()
 {
@@ -125,6 +179,9 @@ public void StartSession()
         + "_" + kazuya_SafeFileName(conditionId);
 
     State = EvacuationState.Running;
+
+    // kazuya: save metadata before other loggers receive the start event.
+    kazuya_WriteSessionMetadata();
 
     Debug.Log(
         $"[Session] START  participant={participantId} "
