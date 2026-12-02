@@ -33,6 +33,13 @@ public class kazuya_GazeObservationLogger : MonoBehaviour
     private double kazuya_lastVisibleTime;
     private kazuya_GazeTarget currentTarget;
     private StreamWriter writer;
+    // kazuya: keep all detected intervals separate from the legacy 3-second CSV.
+    private StreamWriter kazuya_rawWriter;
+    private string kazuya_rawTargetId;
+    private float kazuya_lastVisibleElapsed;
+    private Vector3 kazuya_rawStartHead;
+    private Vector3 kazuya_rawLastHead;
+    private Vector3 kazuya_rawTargetPoint;
     private bool recording;
     private bool confirmed;
     private int lookIndex;
@@ -62,6 +69,7 @@ public class kazuya_GazeObservationLogger : MonoBehaviour
         sessionManager.onSessionStarted.AddListener(BeginSession);
         sessionManager.onSessionFinished.AddListener(OnSessionFinished);
         sessionManager.onSessionTimedOut.AddListener(StopSession);
+        sessionManager.kazuya_OnSessionAborted += StopSession;
 
         // Handles StartZone.OnSceneLoad even if its Start() happened first.
         if (sessionManager.State == EvacuationState.Running)
@@ -113,6 +121,37 @@ public class kazuya_GazeObservationLogger : MonoBehaviour
             writer?.Dispose();
             writer = null;
         }
+        if (recording) kazuya_OpenRawWriter();
+    }
+
+    private void kazuya_OpenRawWriter()
+    {
+        try
+        {
+            string dir = Path.Combine(Application.persistentDataPath, "GazeRaw");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "gaze_raw_" + SafeFileName(participantId)
+                + "_" + SafeFileName(conditionId) + "_" + sessionId + ".csv");
+            kazuya_rawWriter = new StreamWriter(path, false, new UTF8Encoding(false));
+            kazuya_rawWriter.AutoFlush = true;
+            kazuya_rawWriter.WriteLine("session_key,session_id,participant_id,condition,target_id,look_id,"
+                + "look_start_elapsed_sec,last_visible_elapsed_sec,look_duration_sec,threshold_confirmed,"
+                + "end_reason,start_head_x,start_head_y,start_head_z,last_head_x,last_head_y,last_head_z,"
+                + "aim_x,aim_y,aim_z,start_distance_units,centre_angle_deg,max_distance_units,threshold_sec");
+            Debug.Log("[kazuya_GazeRaw] Started: " + path);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("[kazuya_GazeRaw] Could not open CSV: " + ex);
+            kazuya_CloseRawWriter();
+        }
+    }
+
+    private void kazuya_CloseRawWriter()
+    {
+        try { kazuya_rawWriter?.Dispose(); }
+        catch (Exception ex) { Debug.LogError("[kazuya_GazeRaw] Close failed: " + ex); }
+        finally { kazuya_rawWriter = null; }
     }
 
 private void LateUpdate()
@@ -137,6 +176,9 @@ private void LateUpdate()
 
             lookStartTime = now;
             lookStartElapsed = GetElapsed();
+            kazuya_rawTargetId = currentTarget.targetId;
+            kazuya_rawStartHead = headCamera.transform.position;
+            kazuya_rawTargetPoint = currentTarget.GetAimPoint();
 
             kazuya_lastVisibleTime = now;
         }
@@ -146,6 +188,8 @@ private void LateUpdate()
         return;
 
     kazuya_lastVisibleTime = now;
+    kazuya_lastVisibleElapsed = GetElapsed();
+    kazuya_rawLastHead = headCamera.transform.position;
 
     if (confirmed)
         return;
@@ -267,7 +311,7 @@ private bool kazuya_HasLineOfSight(
     return nearestIsTarget;
 }
 
-private void EndCurrentLook()
+private void EndCurrentLook(string kazuya_endReason = "target_lost_or_changed")
 {
     if (currentTarget == null)
         return;
@@ -277,6 +321,7 @@ private void EndCurrentLook()
         kazuya_lastVisibleTime - lookStartTime
     );
 
+    kazuya_WriteRawLook(duration, kazuya_endReason);
     if (confirmed)
     {
         WriteEvent("ended", duration);
@@ -286,13 +331,46 @@ private void EndCurrentLook()
     confirmed = false;
 }
 
+    private void kazuya_WriteRawLook(double duration, string kazuya_endReason)
+    {
+        if (kazuya_rawWriter == null) return;
+        try
+        {
+            string line = string.Join(",", new string[]
+            {
+                Csv(sessionManager.kazuya_SessionKey), Csv(sessionId),
+                Csv(participantId), Csv(conditionId), Csv(kazuya_rawTargetId),
+                lookIndex.ToString(CultureInfo.InvariantCulture),
+                Number(lookStartElapsed), Number(kazuya_lastVisibleElapsed), Number(duration),
+                confirmed ? "1" : "0", Csv(kazuya_endReason),
+                Number(kazuya_rawStartHead.x), Number(kazuya_rawStartHead.y), Number(kazuya_rawStartHead.z),
+                Number(kazuya_rawLastHead.x), Number(kazuya_rawLastHead.y), Number(kazuya_rawLastHead.z),
+                Number(kazuya_rawTargetPoint.x), Number(kazuya_rawTargetPoint.y), Number(kazuya_rawTargetPoint.z),
+                Number(Vector3.Distance(kazuya_rawStartHead, kazuya_rawTargetPoint)),
+                Number(centreAngleDegrees), Number(maxDistanceMeters), Number(requiredContinuousSeconds)
+            });
+            kazuya_rawWriter.WriteLine(line);
+            if (debugEvents) Debug.Log("[kazuya_GazeRaw] " + kazuya_rawTargetId
+                + " duration=" + Number(duration) + " reason=" + kazuya_endReason);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("[kazuya_GazeRaw] CSV write failed; raw log may be incomplete: " + ex);
+            kazuya_CloseRawWriter();
+        }
+    }
+
     private void OnSessionFinished(float seconds) => StopSession();
 
     public void StopSession()
     {
         if (!recording) return;
-        EndCurrentLook();
+        string kazuya_endReason = sessionManager.State == EvacuationState.Finished ? "goal"
+            : sessionManager.State == EvacuationState.TimedOut ? "timeout"
+            : sessionManager.State == EvacuationState.Aborted ? "aborted" : "session_stop";
+        EndCurrentLook(kazuya_endReason);
         recording = false;
+        kazuya_CloseRawWriter();
         writer?.Dispose();
         writer = null;
         if (debugEvents) Debug.Log("[kazuya_Gaze] Stopped: " + outputPath);
@@ -341,7 +419,7 @@ private void EndCurrentLook()
     private void OnApplicationPause(bool paused)
     {
         if (!paused) return;
-        if (recording) EndCurrentLook(); // Do not bridge a headset pause.
+        if (recording) EndCurrentLook("pause"); // Do not bridge a headset pause.
         writer?.Flush();
     }
 
@@ -352,6 +430,7 @@ private void EndCurrentLook()
             sessionManager.onSessionStarted.RemoveListener(BeginSession);
             sessionManager.onSessionFinished.RemoveListener(OnSessionFinished);
             sessionManager.onSessionTimedOut.RemoveListener(StopSession);
+            sessionManager.kazuya_OnSessionAborted -= StopSession;
         }
         StopSession();
     }
