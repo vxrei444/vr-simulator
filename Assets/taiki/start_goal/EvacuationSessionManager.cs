@@ -216,6 +216,7 @@ public void StartSession()
         ReachedGoalName = goalName;
 
         WriteResult();
+        kazuya_WriteResultV2();
 
         if (endState == EvacuationState.Finished)
         {
@@ -226,6 +227,72 @@ public void StartSession()
         {
             Debug.Log($"[Session] TIME OUT  ({timeLimit}s)");
             onSessionTimedOut?.Invoke();
+        }
+    }
+
+    // kazuya: keep the legacy six-column CSV intact; write version 2 separately.
+    private void kazuya_WriteResultV2()
+    {
+        string sceneName = gameObject.scene.name;
+        if (sceneName != "VR_kazuya_1129_実験場A" &&
+            sceneName != "VR_kazuya_1129_実験場B" &&
+            sceneName != "VR_kazuya_1129_実験場C") return;
+        if (State != EvacuationState.Finished && State != EvacuationState.TimedOut) return;
+
+        const string header = "start_datetime,participant_id,condition,result,escape_time_sec,goal_name,session_key,session_type,build_id,scene_name,schema_version";
+        try
+        {
+            string path = Path.Combine(Application.persistentDataPath, "evacuation_results_v2.csv");
+            string legacyPath = Path.Combine(Application.persistentDataPath, resultFileName);
+            if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(legacyPath), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Legacy and v2 result paths must be different.");
+            if (string.IsNullOrEmpty(kazuya_SessionKey))
+                throw new InvalidOperationException("Missing session key.");
+
+            var ic = System.Globalization.CultureInfo.InvariantCulture;
+            string result = State == EvacuationState.Finished ? "goal" : "timeout";
+            string line = string.Join(",", new string[]
+            {
+                kazuya_MetadataCsv(SessionStartDateTime.ToString("yyyy-MM-dd HH:mm:ss", ic)),
+                kazuya_MetadataCsv(participantId),
+                kazuya_MetadataCsv(conditionId),
+                kazuya_MetadataCsv(result),
+                finalTime.ToString("F3", ic),
+                kazuya_MetadataCsv(ReachedGoalName),
+                kazuya_MetadataCsv(kazuya_SessionKey),
+                kazuya_MetadataCsv(kazuya_SessionType),
+                kazuya_MetadataCsv(Application.buildGUID),
+                kazuya_MetadataCsv(sceneName),
+                "2"
+            });
+
+            using (var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read))
+            {
+                bool isNew = stream.Length == 0;
+                if (!isNew)
+                {
+                    using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8, true, 1024, true))
+                    {
+                        if (reader.ReadLine() != header)
+                            throw new InvalidDataException("Unexpected v2 result CSV header.");
+                    }
+                    stream.Seek(-1, SeekOrigin.End);
+                    if (stream.ReadByte() != 10)
+                        throw new InvalidDataException("Incomplete v2 result CSV last line.");
+                }
+                stream.Seek(0, SeekOrigin.End);
+                using (var w = new StreamWriter(stream, new System.Text.UTF8Encoding(false), 1024, true))
+                {
+                    if (isNew) w.WriteLine(header);
+                    w.WriteLine(line);
+                }
+            }
+            Debug.Log("[kazuya_ResultV2] Saved: " + path);
+        }
+        catch (Exception ex)
+        {
+            // Preserve the existing result/UI event flow if the additional log fails.
+            Debug.LogError("[kazuya_ResultV2] Write failed: " + ex);
         }
     }
 
