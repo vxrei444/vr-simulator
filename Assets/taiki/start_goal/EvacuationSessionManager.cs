@@ -47,7 +47,7 @@ public class EvacuationSessionManager : MonoBehaviour
         );
     }
     public string ReachedGoalName { get; private set; } = "";
-    // kazuya: default to development until a staff-controlled mode is implemented.
+    // kazuya: capture staff-selected mode once at session start; default to development.
     public string kazuya_SessionType { get; private set; } = "development";
 
     /// <summary>計測中は現在の経過時間、終了後は確定タイムを返す</summary>
@@ -107,6 +107,8 @@ private void kazuya_ApplyParticipantId()
         "D2",
         System.Globalization.CultureInfo.InvariantCulture
     );
+    kazuya_SessionType = number == 0 ? "development"
+        : kazuya_ParticipantSelector.kazuya_GetSessionType();
 }
 
     // kazuya: one metadata CSV per trial; existing log formats remain unchanged.

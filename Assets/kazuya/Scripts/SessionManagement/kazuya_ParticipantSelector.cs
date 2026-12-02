@@ -36,6 +36,80 @@ public sealed class kazuya_ParticipantSelector : MonoBehaviour
     private bool kazuya_previousY;
     private bool kazuya_inputReady;
 
+    // kazuya: session mode is intentionally not persisted in PlayerPrefs.
+    // Reset on a new application/Play Mode launch, not on scene transitions.
+    private static bool kazuya_isProduction;
+    private bool kazuya_modeArmed;
+    private double kazuya_modeHoldStart = -1d;
+    private const double kazuya_ModeHoldSeconds = 2d;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void kazuya_ResetModeAtLaunch()
+    {
+        kazuya_isProduction = false;
+    }
+
+    public static string kazuya_GetSessionType()
+    {
+        return kazuya_isProduction && PlayerPrefs.GetInt(kazuya_PrefsKey, 0) > 0
+            ? "production" : "development";
+    }
+
+    private void kazuya_ToggleMode()
+    {
+        if (kazuya_currentNumber == 0)
+        {
+            kazuya_isProduction = false;
+            Debug.LogWarning("[kazuya_SessionMode] P00 is reserved for development.");
+        }
+        else
+        {
+            kazuya_isProduction = !kazuya_isProduction;
+        }
+        kazuya_UpdateDisplay();
+        Debug.Log("[kazuya_SessionMode] Selected: " + kazuya_GetSessionType());
+    }
+
+    private void kazuya_ResetModeInput()
+    {
+        kazuya_modeArmed = false;
+        kazuya_modeHoldStart = -1d;
+    }
+
+    private void kazuya_ReadModeController()
+    {
+        XR.InputDevice device = XR.InputDevices.GetDeviceAtXRNode(XR.XRNode.RightHand);
+        if (!device.isValid ||
+            !device.TryGetFeatureValue(XR.CommonUsages.primaryButton, out bool aPressed) ||
+            !device.TryGetFeatureValue(XR.CommonUsages.secondaryButton, out bool bPressed))
+        {
+            kazuya_ResetModeInput();
+            return;
+        }
+
+        // Require both buttons released before arming, including after reconnect.
+        if (!aPressed && !bPressed)
+        {
+            kazuya_modeArmed = true;
+            kazuya_modeHoldStart = -1d;
+            return;
+        }
+        if (!kazuya_modeArmed) return;
+        if (!aPressed || !bPressed)
+        {
+            kazuya_modeHoldStart = -1d;
+            return;
+        }
+        double now = Time.unscaledTimeAsDouble;
+        if (kazuya_modeHoldStart < 0d)
+            kazuya_modeHoldStart = now;
+        if (now - kazuya_modeHoldStart < kazuya_ModeHoldSeconds) return;
+
+        // One toggle per hold; release BOTH buttons to rearm.
+        kazuya_ResetModeInput();
+        kazuya_ToggleMode();
+    }
+
     private void Awake()
     {
         kazuya_currentNumber = Mathf.Clamp(
@@ -55,7 +129,14 @@ public sealed class kazuya_ParticipantSelector : MonoBehaviour
     private void Update()
     {
         if (kazuya_enableControllerInput)
+        {
             kazuya_ReadController();
+            kazuya_ReadModeController();
+        }
+        else
+        {
+            kazuya_ResetModeInput();
+        }
 
         if (kazuya_enableKeyboardInput)
             kazuya_ReadKeyboard();
@@ -97,6 +178,8 @@ public sealed class kazuya_ParticipantSelector : MonoBehaviour
             return;
 
         kazuya_currentNumber = number;
+        if (number == 0)
+            kazuya_isProduction = false;
 
         PlayerPrefs.SetInt(
             kazuya_PrefsKey,
@@ -125,7 +208,9 @@ public sealed class kazuya_ParticipantSelector : MonoBehaviour
 
         kazuya_participantText.text =
             "Participant ID: " + id
-            + "\nX: Previous / Y: Next";
+            + "\nMode: " + kazuya_GetSessionType().ToUpperInvariant()
+            + "\nX: Previous / Y: Next"
+            + "\nHold A+B (2s): Mode";
     }
 
     private void kazuya_ReadController()
@@ -202,9 +287,15 @@ public sealed class kazuya_ParticipantSelector : MonoBehaviour
 #endif
     }
 
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        kazuya_ResetModeInput();
+    }
+
     private void OnApplicationPause(bool paused)
     {
         kazuya_inputReady = false;
+        kazuya_ResetModeInput();
 
         if (paused)
             PlayerPrefs.Save();
