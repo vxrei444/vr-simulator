@@ -67,6 +67,6 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "vr-simulator.slnx",
+    "dotnet.defaultSolution": "vr-simulator-webgl.slnx",
     "dotnet.enableWorkspaceBasedDevelopment": false
 }

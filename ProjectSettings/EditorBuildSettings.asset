@@ -6,11 +6,20 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/kazuya/Scene/VR_kazuya_1129_StartScene.unity
+    guid: ac6b583036c4036488f74cc6d3ad50b3
   - enabled: 1
-    path: Assets/sho/ResultScene.unity
-    guid: cbe387855073ab0469ad925142e786eb
+    path: "Assets/kazuya/Scene/VR_kazuya_1129_\u5B9F\u9A13\u5834A.unity"
+    guid: 76ceb9f51d79fdb499b7da36be8ad90c
+  - enabled: 1
+    path: "Assets/kazuya/Scene/VR_kazuya_1129_\u5B9F\u9A13\u5834B.unity"
+    guid: 30a152482d16d634cb8988392c56a9ba
+  - enabled: 1
+    path: "Assets/kazuya/Scene/VR_kazuya_1129_\u5B9F\u9A13\u5834C.unity"
+    guid: 318fefc7eb6de74448f8fb454941d429
+  - enabled: 1
+    path: Assets/kazuya/Scene/VR_kazuya_1129_ResultScene.unity
+    guid: b7bc573618b42d146ad864c535c0889f
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: a3e8f6e0e8ec6d547a89825cddf82c91, type: 2}
